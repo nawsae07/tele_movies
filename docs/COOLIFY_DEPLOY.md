@@ -13,7 +13,7 @@ Create a new Supabase project. Apply the SQL files in supabase/migrations in asc
 | Base directory | /nextjs-frontend |
 | Build pack | Dockerfile |
 | Port | 3000 |
-| Application domain | https://komyonaing.com |
+| Application domain | https://bjvideo.xyz |
 
 Use a VPS with sufficient memory for both Coolify and application builds. Node.js 22 is selected by the Dockerfile.
 

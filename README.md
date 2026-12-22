@@ -16,4 +16,4 @@ npm run dev
 
 Open http://localhost:3000 and http://localhost:3000/admin/login. The first admin uses the configured bootstrap secret.
 
-See [Coolify deployment](docs/COOLIFY_DEPLOY.md) for production on komyonaing.com, and [database setup](docs/DATABASE.md) for schema and review rules.
+See [Coolify deployment](docs/COOLIFY_DEPLOY.md) for production on bjvideo.xyz, and [database setup](docs/DATABASE.md) for schema and review rules.
