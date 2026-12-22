@@ -27,7 +27,7 @@ export async function listPublicNavLinks(): Promise<NavLink[]> {
       .order("sort_order")
       .order("label");
     if (error || !data?.length) return DEFAULT_NAV_LINKS;
-    return data as NavLink[];
+    return (data as NavLink[]).filter((link) => /^\/(?![\/\\])/.test(link.href));
   } catch {
     return DEFAULT_NAV_LINKS;
   }

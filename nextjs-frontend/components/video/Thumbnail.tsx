@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { isApprovedThumbnail } from "@/lib/validation/curatedVideo";
 
 const PLACEHOLDER =
   "data:image/svg+xml," +
@@ -19,29 +20,8 @@ type Props = {
   className?: string;
 };
 
-/** Rewrite a remote thumbnail URL through the hotlink-bypass proxy. */
 export function proxyImageSrc(src?: string | null): string {
-  if (!src) return PLACEHOLDER;
-  if (src.startsWith("data:") || src.startsWith("/api/proxy-image")) return src;
-  if (src.startsWith("/api/media/thumbnail")) {
-    // Migrate old proxy query shape if anything still points there.
-    try {
-      const legacy = new URL(src, "http://localhost");
-      const remote = legacy.searchParams.get("u") || legacy.searchParams.get("url");
-      if (remote) return `/api/proxy-image?url=${encodeURIComponent(remote)}`;
-    } catch {
-      return PLACEHOLDER;
-    }
-  }
-  try {
-    const parsed = new URL(src);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return `/api/proxy-image?url=${encodeURIComponent(src)}`;
-    }
-  } catch {
-    return PLACEHOLDER;
-  }
-  return PLACEHOLDER;
+  return src && isApprovedThumbnail(src) ? src : PLACEHOLDER;
 }
 
 export default function Thumbnail({

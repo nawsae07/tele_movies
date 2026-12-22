@@ -2,7 +2,7 @@
 create table if not exists public.site_identity (
   id integer primary key default 1 check (id = 1),
   logo_type text not null default 'text',
-  site_name text not null default 'Video Watch',
+  site_name text not null default 'Ko Myo Video',
   logo_image_url text,
   updated_at timestamptz not null default now(),
   constraint site_identity_logo_type_check check (logo_type in ('text', 'image')),
@@ -20,5 +20,5 @@ create policy "admins manage site identity" on public.site_identity
   for all using (public.is_admin()) with check (public.is_admin());
 
 insert into public.site_identity (id, logo_type, site_name, logo_image_url)
-values (1, 'text', 'Video Watch', null)
+values (1, 'text', 'Ko Myo Video', null)
 on conflict (id) do nothing;

@@ -4,16 +4,9 @@ import {
   Tags,
   Menu,
   Users,
-  Compass,
-  Radar,
-  Megaphone,
   ScrollText,
-  Send,
   Palette,
   BadgeCheck,
-  Type,
-  Link2Off,
-  Archive,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,12 +31,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: Trash2,
   },
   {
-    href: "/admin/link-health",
-    label: "Link Health",
-    description: "Broken-link auto-actions",
-    icon: Link2Off,
-  },
-  {
     href: "/admin/categories",
     label: "Categories",
     description: "Public filter categories",
@@ -54,36 +41,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "Navigation",
     description: "Public header links",
     icon: Menu,
-  },
-  {
-    href: "/admin/discover",
-    label: "Discover",
-    description: "Review scraper discoveries",
-    icon: Compass,
-  },
-  {
-    href: "/admin/sources",
-    label: "Sources",
-    description: "Scraper source configs",
-    icon: Radar,
-  },
-  {
-    href: "/admin/telegram",
-    label: "Telegram",
-    description: "Channels and daily auto-poster",
-    icon: Send,
-  },
-  {
-    href: "/admin/titles",
-    label: "Telegram Titles",
-    description: "Caption title pool for auto-posts",
-    icon: Type,
-  },
-  {
-    href: "/admin/ads",
-    label: "Ads",
-    description: "Ad placements and snippets",
-    icon: Megaphone,
   },
   {
     href: "/admin/appearance",
@@ -108,12 +65,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "Activity Log",
     description: "Admin audit trail",
     icon: ScrollText,
-  },
-  {
-    href: "/admin/backup",
-    label: "Backup / Export",
-    description: "Export & import config JSON",
-    icon: Archive,
   },
 ];
 

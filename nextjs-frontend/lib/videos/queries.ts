@@ -108,6 +108,8 @@ export async function listPublicVideos(options: ListOptions = {}): Promise<Video
           count: "exact",
         })
         .eq("status", "published")
+        .eq("general_audience_approved", true)
+        .eq("source_name", "manual")
         .is("deleted_at", null)
         .eq("is_active", true)
         .eq("video_categories.category_id", categoryId)
@@ -115,6 +117,8 @@ export async function listPublicVideos(options: ListOptions = {}): Promise<Video
         .from("videos")
         .select("id,title,thumbnail_url,created_at,views", { count: "exact" })
         .eq("status", "published")
+        .eq("general_audience_approved", true)
+        .eq("source_name", "manual")
         .is("deleted_at", null)
         .eq("is_active", true);
 
@@ -140,12 +144,16 @@ export async function listPublicVideos(options: ListOptions = {}): Promise<Video
             count: "exact",
           })
           .eq("status", "published")
+        .eq("general_audience_approved", true)
+        .eq("source_name", "manual")
           .is("deleted_at", null)
           .eq("video_categories.category_id", categoryId)
       : supabase
           .from("videos")
           .select("id,title,thumbnail_url,created_at,views", { count: "exact" })
           .eq("status", "published")
+        .eq("general_audience_approved", true)
+        .eq("source_name", "manual")
           .is("deleted_at", null);
     if (q) fallback = fallback.ilike("title", `%${q}%`);
     fallback =

@@ -47,42 +47,10 @@ create policy "admins manage video categories" on public.video_categories
   for all using (public.is_admin()) with check (public.is_admin());
 
 insert into public.categories (slug, name, sort_order) values
-  ('action', 'Action', 10),
-  ('drama', 'Drama', 20),
-  ('comedy', 'Comedy', 30),
-  ('romance', 'Romance', 40),
-  ('horror', 'Horror', 50),
-  ('myanmar', 'Myanmar', 60),
-  ('asian', 'Asian', 70),
-  ('amateur', 'Amateur', 80)
-on conflict (slug) do update set
-  name = excluded.name,
-  sort_order = excluded.sort_order;
-
--- Best-effort auto-tag for existing published videos (Myanmar / Asian keywords).
-insert into public.video_categories (video_id, category_id)
-select v.id, c.id
-from public.videos v
-cross join public.categories c
-where v.status = 'published'
-  and v.deleted_at is null
-  and c.slug = 'myanmar'
-  and (
-    v.title ~* 'myanmar|burma|မြန်မာ'
-    or coalesce(v.description, '') ~* 'myanmar|burma|မြန်မာ'
-    or v.source_name in ('yametsanda', 'mmallcar')
-  )
-on conflict do nothing;
-
-insert into public.video_categories (video_id, category_id)
-select v.id, c.id
-from public.videos v
-cross join public.categories c
-where v.status = 'published'
-  and v.deleted_at is null
-  and c.slug = 'asian'
-  and (
-    v.title ~* 'japan|japanese|korea|korean|china|chinese|thai|asia|asian'
-    or coalesce(v.description, '') ~* 'japan|japanese|korea|korean|asia|asian'
-  )
-on conflict do nothing;
+  ('nature', 'Nature', 10),
+  ('science', 'Science', 20),
+  ('education', 'Education', 30),
+  ('culture', 'Culture', 40),
+  ('travel', 'Travel', 50),
+  ('animation', 'Animation', 60)
+on conflict (slug) do nothing;

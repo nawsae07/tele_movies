@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { writeAdminLog } from "@/lib/auth/admin-log";
 import { createAdminDataClient } from "@/lib/supabase/server";
 import { formatDataStoreError, logDataStoreError } from "@/lib/supabase/errors";
-import { videoSchema } from "@/lib/validation/ads";
+import { videoSchema } from "@/lib/validation/curatedVideo";
 
 const toSlug = (title: string) =>
   `${title
@@ -15,7 +15,7 @@ const toSlug = (title: string) =>
     .slice(0, 90) || "video"}-${crypto.randomUUID().slice(0, 8)}`;
 
 const LIST_SELECT =
-  "id,title,description,source_url,stream_url,embed_url,thumbnail_url,created_at,status,is_active,views";
+  "id,title,description,source_url,stream_url,embed_url,thumbnail_url,created_at,status,is_active,views,general_audience_approved";
 
 export async function GET(request: NextRequest) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
     embed_url: video.embed_url || null,
     thumbnail_url: video.thumbnail_url || null,
     source_name: "manual",
+    general_audience_approved: true,
   };
   if (id) {
     payload.updated_at = new Date().toISOString();

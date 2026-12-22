@@ -1,6 +1,5 @@
 import type { SiteIdentity } from "@/lib/ui/siteIdentity";
 import { DEFAULT_SITE_IDENTITY } from "@/lib/ui/siteIdentity";
-import { TelegramIconLink } from "@/components/public/TelegramCommunity";
 
 type Props = {
   identity?: SiteIdentity | null;
@@ -26,7 +25,6 @@ export function SiteFooter({ identity, siteName }: Props) {
           © {year} {brand.siteName}
         </p>
         <nav className="flex items-center gap-2" aria-label="Social links">
-          <TelegramIconLink label="Join us on Telegram" />
         </nav>
       </div>
     </footer>

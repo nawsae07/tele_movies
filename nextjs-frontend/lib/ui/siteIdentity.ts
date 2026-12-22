@@ -9,7 +9,7 @@ export type SiteIdentity = {
 
 export const DEFAULT_SITE_IDENTITY: SiteIdentity = {
   logoType: "text",
-  siteName: "Video Watch",
+  siteName: "Ko Myo Video",
   logoImageUrl: null,
 };
 

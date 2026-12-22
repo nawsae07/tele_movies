@@ -1,5 +1,5 @@
 /**
- * Server env helpers. Prefer process.env; on Cloudflare Workers also read bindings.
+ * Server env helpers. Read server environment variables.
  * Never import this module from client components.
  */
 
@@ -37,42 +37,12 @@ export function readFirstProcessEnv(names: readonly string[]): string | undefine
   return undefined;
 }
 
-/** True while `next build` / export is collecting page data (Coolify/Nixpacks). */
-function isNextBuildPhase(): boolean {
-  const phase = process.env.NEXT_PHASE;
-  return phase === "phase-production-build" || phase === "phase-export";
-}
-
-/** First non-empty value from process.env or Cloudflare Worker bindings. */
 export async function resolveFirstServerEnv(names: readonly string[]): Promise<string | undefined> {
-  for (const name of names) {
-    const value = await resolveServerEnv(name);
-    if (value) return value;
-  }
-  return undefined;
+  return readFirstProcessEnv(names);
 }
 
 export async function resolveServerEnv(name: string): Promise<string | undefined> {
-  const direct = readProcessEnv(name);
-  if (direct) return direct;
-
-  // Never spawn Wrangler/miniflare during Docker/Nixpacks builds — causes OOM / exit 255.
-  if (isNextBuildPhase()) return undefined;
-
-  // Plain Node runtime (Coolify): env vars come from process.env only.
-  if (process.env.NEXT_RUNTIME === "nodejs" && !process.env.CF_PAGES) {
-    return undefined;
-  }
-
-  try {
-    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    const ctx = await getCloudflareContext({ async: true });
-    const value = (ctx?.env as Record<string, unknown> | undefined)?.[name];
-    if (typeof value === "string" && value.trim()) return value.trim();
-  } catch {
-    // Local Next.js / Coolify Node runtime
-  }
-  return undefined;
+  return readProcessEnv(name);
 }
 
 export function isPlaceholderSupabaseUrl(url: string | undefined): boolean {

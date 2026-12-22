@@ -5,11 +5,10 @@ import { fileURLToPath } from "url";
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  // Direct <img> tags go through /api/proxy-image; keep remotePatterns for any next/image usage.
+  // Images are served by approved HTTPS media hosts.
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
     ],
   },
   // Keep Node-only packages out of the OpenNext/Cloudflare bundle where possible.
@@ -19,10 +18,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-
-// OpenNext Cloudflare local bindings — dev only. Do NOT run during Coolify `next build`.
-if (process.env.NODE_ENV === "development") {
-  import("@opennextjs/cloudflare").then(({ initOpenNextCloudflareForDev }) => {
-    void initOpenNextCloudflareForDev();
-  });
-}

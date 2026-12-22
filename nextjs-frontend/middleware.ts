@@ -6,7 +6,6 @@ function buildCsp(): string {
   const scriptSrc = [
     "'self'",
     "'unsafe-inline'",
-    "https:",
     "blob:",
     ...(isDev ? ["'unsafe-eval'"] : []),
   ].join(" ");
@@ -15,10 +14,10 @@ function buildCsp(): string {
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
-    "img-src 'self' https: http: data: blob:",
-    "media-src 'self' https: http: blob: data:",
-    "frame-src 'self' https: http: blob:",
-    "child-src 'self' https: http: blob:",
+    "img-src 'self' https: data: blob:",
+    "media-src 'self' https: blob: data:",
+    "frame-src 'self' https://www.youtube-nocookie.com",
+    "child-src 'self' https://www.youtube-nocookie.com",
     `script-src ${scriptSrc}`,
     "connect-src 'self' https: http: ws: wss: blob:",
     "worker-src 'self' blob:",
@@ -27,7 +26,7 @@ function buildCsp(): string {
   ].join("; ");
 }
 
-/** Public pages: CSP only. Age verification removed. */
+/** Public pages: restrict external scripts and embedded video. */
 export function middleware(_request: NextRequest) {
   const response = NextResponse.next();
   response.headers.set("Content-Security-Policy", buildCsp());

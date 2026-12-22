@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url); const code = url.searchParams.get("code");
-  const response = NextResponse.redirect(new URL("/admin/ads", request.url));
+  const response = NextResponse.redirect(new URL("/admin/videos", request.url));
   if (!code) return response;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =

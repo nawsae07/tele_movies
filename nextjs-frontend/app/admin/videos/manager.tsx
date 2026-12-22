@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Pencil, Save, Send, Trash2 } from "lucide-react";
+import { Pencil, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ListControls } from "@/components/admin/ListControls";
@@ -19,6 +18,7 @@ type Video = {
   thumbnail_url?: string | null;
   created_at: string;
   category_ids?: string[];
+  general_audience_approved?: boolean;
 };
 
 type Form = Partial<Video> & { category_ids?: string[] };
@@ -33,6 +33,7 @@ const empty: Form = {
   embed_url: "",
   thumbnail_url: "",
   category_ids: [],
+  general_audience_approved: false,
 };
 
 export default function VideosManager() {
@@ -45,7 +46,6 @@ export default function VideosManager() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [queueWaiting, setQueueWaiting] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmDialog();
 
@@ -93,18 +93,6 @@ export default function VideosManager() {
     void load({ page, q: debouncedQuery });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on server page/search only
   }, [page, debouncedQuery]);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const response = await fetch("/api/admin/telegram/post-now");
-        const data = await response.json();
-        if (response.ok) setQueueWaiting(data.queue?.waitingCount ?? null);
-      } catch {
-        // ignore
-      }
-    })();
-  }, []);
 
   const set = (field: keyof Form, value: string) =>
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -160,55 +148,13 @@ export default function VideosManager() {
     }
   }
 
-  async function postToTelegram(video: Video) {
-    const ok = await confirm({
-      title: "Post to Telegram Now?",
-      description: `Broadcast “${video.title}” to all active Telegram channels immediately.`,
-      confirmLabel: "Post now",
-      danger: false,
-    });
-    if (!ok) return;
-
-    setBusyId(video.id);
-    try {
-      const response = await fetch("/api/telegram/post-now", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ videoId: video.id }),
-      });
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        toast.error(typeof data.error === "string" ? data.error : "Telegram post failed.");
-        return;
-      }
-      if ((data.posted ?? 0) > 0) {
-        toast.success("Posted to Telegram.");
-        if (typeof data.queue?.waitingCount === "number") {
-          setQueueWaiting(data.queue.waitingCount);
-        }
-      } else {
-        toast.message(data.videos?.[0]?.error || "Nothing posted.");
-      }
-    } catch {
-      toast.error("Telegram post request failed.");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
     <div className="admin-page">
       {dialog}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="admin-page-intro">
-          Publish licensed videos, assign categories for public filters, and move items to Trash when
-          needed. Telegram posting lives under Admin → Telegram.
+          Publish reviewed, licensed videos and assign categories. Review all content before publishing.
         </p>
-        <Link href="/admin/telegram" className="admin-btn-secondary">
-          <Send size={16} />
-          Telegram
-          {queueWaiting != null ? ` (${queueWaiting} waiting)` : ""}
-        </Link>
       </div>
 
       {loadError && (
@@ -268,7 +214,7 @@ export default function VideosManager() {
               className="admin-input"
               value={form.stream_url ?? ""}
               onChange={(e) => set("stream_url", e.target.value)}
-              placeholder="MP4 or HLS"
+              placeholder="Approved MP4, WebM or OGV URL"
             />
           </label>
           <label className="admin-label">
@@ -277,7 +223,7 @@ export default function VideosManager() {
               className="admin-input"
               value={form.embed_url ?? ""}
               onChange={(e) => set("embed_url", e.target.value)}
-              placeholder="If no stream URL"
+              placeholder="https://www.youtube-nocookie.com/embed/VIDEO_ID"
             />
           </label>
         </div>
@@ -289,6 +235,10 @@ export default function VideosManager() {
             onChange={(e) => set("thumbnail_url", e.target.value)}
             placeholder="https://"
           />
+        </label>
+        <label className="admin-check">
+          <input type="checkbox" required checked={form.general_audience_approved === true} onChange={(e) => setForm((previous) => ({ ...previous, general_audience_approved: e.target.checked }))} />
+          I have reviewed the video, thumbnail and description for general audiences and confirmed the rights to share them.
         </label>
         <fieldset className="admin-labelset">
           <legend>Categories</legend>
@@ -337,21 +287,13 @@ export default function VideosManager() {
                   onClick={() =>
                     setForm({
                       ...video,
+                      general_audience_approved: false,
                       category_ids: video.category_ids ?? [],
                     })
                   }
                 >
                   <Pencil size={16} />
                   Edit
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn-secondary"
-                  disabled={busyId === video.id}
-                  onClick={() => void postToTelegram(video)}
-                >
-                  <Send size={16} />
-                  Post to Telegram Now
                 </button>
                 <button
                   type="button"

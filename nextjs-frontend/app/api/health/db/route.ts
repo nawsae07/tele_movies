@@ -1,120 +1,22 @@
 import { NextResponse } from "next/server";
-import {
-  createClient,
-  createAdminDataClient,
-  hasSupabaseConfigAsync,
-} from "@/lib/supabase/server";
-import { formatDataStoreError, logDataStoreError } from "@/lib/supabase/errors";
+import { createClient, createAdminDataClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const WATCH_KEYS = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  "SUPABASE_SECRET_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "ADMIN_SESSION_SECRET",
-  "CRON_SECRET",
-] as const;
-
-function present(value: unknown): boolean {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-async function envDiagnostics() {
-  const processEnv: Record<string, boolean> = {};
-  const cloudflareEnv: Record<string, boolean> = {};
-  let cloudflareContextOk = false;
-
-  for (const key of WATCH_KEYS) {
-    processEnv[key] = present(process.env[key]);
-  }
-
-  try {
-    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    const ctx = await getCloudflareContext({ async: true });
-    cloudflareContextOk = Boolean(ctx?.env);
-    const env = (ctx?.env ?? {}) as Record<string, unknown>;
-    for (const key of WATCH_KEYS) {
-      cloudflareEnv[key] = present(env[key]);
-    }
-  } catch {
-    for (const key of WATCH_KEYS) cloudflareEnv[key] = false;
-  }
-
-  return { processEnv, cloudflareEnv, cloudflareContextOk };
-}
-
-/** Lightweight DB connectivity probe for debugging. */
 export async function GET() {
-  const diagnostics = await envDiagnostics();
-  const configured = await hasSupabaseConfigAsync();
-
-  if (!configured) {
-    return NextResponse.json(
-      {
-        ok: false,
-        configured: false,
-        diagnostics,
-        error:
-          "Missing Supabase URL or public key. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or the legacy NEXT_PUBLIC_SUPABASE_ANON_KEY) in Coolify env, Cloudflare Worker Runtime Variables, or .env.local.",
-      },
-      { status: 503 },
-    );
-  }
-
-  const hasService =
-    diagnostics.processEnv.SUPABASE_SECRET_KEY ||
-    diagnostics.cloudflareEnv.SUPABASE_SECRET_KEY ||
-    diagnostics.processEnv.SUPABASE_SERVICE_ROLE_KEY ||
-    diagnostics.cloudflareEnv.SUPABASE_SERVICE_ROLE_KEY;
-
   try {
-    const supabase = hasService ? await createAdminDataClient() : await createClient();
-    const started = Date.now();
-    const { data, error, count } = await supabase
-      .from("videos")
-      .select("id", { count: "exact", head: true })
-      .limit(1);
-    const ms = Date.now() - started;
-
-    if (error) {
-      logDataStoreError("api/health/db", error);
-      return NextResponse.json(
-        {
-          ok: false,
-          configured: true,
-          hasServiceRole: hasService,
-          latencyMs: ms,
-          diagnostics,
-          error: formatDataStoreError(error),
-        },
-        { status: 503 },
-      );
+    const db = await createClient();
+    const admin = await createAdminDataClient();
+    const [publicResult, adminResult] = await Promise.all([
+      db.from("videos").select("id", { count: "exact", head: true }).eq("general_audience_approved", true),
+      admin.from("admin_users").select("id", { head: true, count: "exact" }),
+    ]);
+    if (publicResult.error || adminResult.error) {
+      return NextResponse.json({ ok: false }, { status: 503 });
     }
-
-    return NextResponse.json({
-      ok: true,
-      configured: true,
-      hasServiceRole: hasService,
-      latencyMs: ms,
-      videosVisible: count ?? null,
-      sample: data ?? null,
-      diagnostics,
-    });
-  } catch (error) {
-    logDataStoreError("api/health/db", error);
-    return NextResponse.json(
-      {
-        ok: false,
-        configured: true,
-        hasServiceRole: hasService,
-        diagnostics,
-        error: formatDataStoreError(error),
-      },
-      { status: 503 },
-    );
+    return NextResponse.json({ ok: true, videosVisible: publicResult.count ?? 0, hasServiceRole: true });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }
