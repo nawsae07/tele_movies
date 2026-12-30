@@ -5,6 +5,7 @@ import { Pencil, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ListControls } from "@/components/admin/ListControls";
+import { videoSchema } from "@/lib/validation/curatedVideo";
 
 type Category = { id: string; slug: string; name: string; sort_order: number };
 
@@ -47,6 +48,8 @@ export default function VideosManager() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
 
   useEffect(() => {
@@ -109,19 +112,32 @@ export default function VideosManager() {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    const response = await fetch("/api/admin/videos", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...form, category_ids: form.category_ids ?? [] }),
-    });
-    const data = await response.json();
-    if (!response.ok || data.error) {
-      toast.error(typeof data.error === "string" ? data.error : "Could not save video.");
+    setSaveError(null);
+    const parsed = videoSchema.safeParse({ ...form, category_ids: form.category_ids ?? [] });
+    if (!parsed.success) {
+      setSaveError(parsed.error.issues.map((issue) => issue.message).join(" "));
       return;
     }
-    toast.success(form.id ? "Video updated." : "Video published.");
-    setForm(empty);
-    void load({ page, q: debouncedQuery });
+    setSaving(true);
+    try {
+      const response = await fetch("/api/admin/videos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        setSaveError(typeof data.error === "string" ? data.error : "Video validation failed. Check the source and playback URLs.");
+        return;
+      }
+      toast.success(form.id ? "Video updated." : "Video published.");
+      setForm(empty);
+      void load({ page, q: debouncedQuery });
+    } catch {
+      setSaveError("Could not reach the publishing service. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function moveToTrash(video: Video) {
@@ -172,11 +188,19 @@ export default function VideosManager() {
           <h2 className="text-sm font-semibold text-zinc-100">
             {form.id ? "Edit video" : "Publish video"}
           </h2>
-          <button type="submit" className="admin-btn-primary">
+          <button type="submit" className="admin-btn-primary" disabled={saving}>
             <Save size={16} />
-            {form.id ? "Update" : "Publish"}
+            {saving ? "Saving…" : form.id ? "Update" : "Publish"}
           </button>
         </div>
+        {saveError && (
+          <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-100">
+            {saveError}
+          </p>
+        )}
+        <p className="text-sm text-zinc-400">
+          Use a licensed general-audience video from YouTube, Wikimedia Commons, NASA, W3C media or your project's public Supabase Storage. Provide at least one approved playback URL.
+        </p>
 
         <label className="admin-label">
           <span>Title</span>
@@ -203,7 +227,7 @@ export default function VideosManager() {
             className="admin-input"
             value={form.source_url ?? ""}
             onChange={(e) => set("source_url", e.target.value)}
-            placeholder="https://"
+            placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
             required
           />
         </label>
@@ -216,6 +240,7 @@ export default function VideosManager() {
               onChange={(e) => set("stream_url", e.target.value)}
               placeholder="Approved MP4, WebM or OGV URL"
             />
+            <span className="admin-help">Direct HTTPS media from approved hosts or this project's public storage.</span>
           </label>
           <label className="admin-label">
             <span>Embed URL</span>
@@ -225,6 +250,7 @@ export default function VideosManager() {
               onChange={(e) => set("embed_url", e.target.value)}
               placeholder="https://www.youtube-nocookie.com/embed/VIDEO_ID"
             />
+            <span className="admin-help">For YouTube, use the same video ID as the source URL.</span>
           </label>
         </div>
         <label className="admin-label">

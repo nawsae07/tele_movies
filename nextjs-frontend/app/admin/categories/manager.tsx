@@ -143,7 +143,7 @@ export default function CategoriesManager() {
             required
             value={form.name}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder="e.g. Only Fans"
+            placeholder="e.g. Documentary"
           />
         </label>
         <label className="admin-label">
@@ -154,7 +154,7 @@ export default function CategoriesManager() {
             pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
             value={form.slug}
             onChange={(e) => onSlugChange(e.target.value)}
-            placeholder="only-fans"
+            placeholder="documentary"
           />
           <span className="admin-help">
             {autoSlug
